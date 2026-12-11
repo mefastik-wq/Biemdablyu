@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BMW M5 F10 Simulator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; -webkit-user-select: none; }
+
+  html {
+    height: 100%;
+    background: #131314 50% 50% no-repeat fixed
+      url('data:image/svg+xml,<svg viewBox="-20 -5 60 40" width="140" xmlns="http://www.w3.org/2000/svg" opacity="0.2"><path d="M1 8l11-7 11 7v8l-11 7-11-7zm0 0l11 8 11-8m0 8L12 8 1 16M12 1v7m0 8v7" fill="none" stroke="%239aa0a6" stroke-linejoin="round" stroke-width="2"/><text x="-12" y="32" font-size="5" font-family="monospace" fill="%239aa0a6">Built on CodePen</text></svg>');
+  }
+  body { color: #e3e3e3; display: flex; justify-content: center; min-height: 100vh; }
+  .app-container { width: 100%; max-width: 430px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+
+  .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+  .menu-icon { width: 24px; height: 24px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .menu-icon span { display: block; height: 2px; width: 18px; background: #9aa0a6; border-radius: 2px; }
+  .menu-icon span:nth-child(2) { width: 14px; }
+  .google-logo { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .g-blue { color: #4285F4; } .g-red { color: #EA4335; } .g-yellow { color: #FBBC05; } .g-green { color: #34A853; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: #2e7d32; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 14px; }
+
+  .status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; letter-spacing: 0.3px; }
+  .badge-engine { background: #a8c7fa; color: #041e49; transition: all 0.2s; }
+  .badge-engine.off { background: #303134; color: #9aa0a6; }
+  .badge-susp { background: #28292a; }
+  .pause-btn { width: 34px; height: 34px; border-radius: 50%; background: #28292a; border: none; color: #e3e3e3; cursor: pointer; font-size: 12px; }
+
+  .scene-wrapper { position: relative; width: 100%; height: 210px; flex-shrink: 0; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.4); background: linear-gradient(180deg, #0b132b 0%, #1c2541 65%, #2b2d42 65%, #1a1b26 100%); }
+  .scene-wrapper.day { background: linear-gradient(180deg, #4ea8de 0%, #90e0ef 65%, #4a4e69 65%, #22223b 100%); }
+  .scene-wrapper.sunset { background: linear-gradient(180deg, #3d2c8d 0%, #f77f00 65%, #2b2d42 65%, #1a1b26 100%); }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  .controls-card { background: #1e1f20; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+  .action-buttons-top { display: flex; }
+  .btn-engine, .btn-pedal { padding: 10px 20px; border-radius: 20px; border: none; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: 0.15s; }
+  .btn-engine { background: #a8c7fa; color: #041e49; }
+  .btn-engine.off { background: #303134; color: #e3e3e3; }
+  .pedals-row { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-pedal { touch-action: none; -webkit-touch-callout: none; }
+  .btn-pedal.pressed { transform: scale(0.95); filter: brightness(1.2); }
+  .btn-brake { background: #f2b8b5; color: #601410; }
+  .btn-gas { background: #28292a; color: #e3e3e3; border: 1px solid #3c4043; }
+
+  .control-group { display: flex; flex-direction: column; gap: 10px; }
+  .label-row { display: flex; justify-content: space-between; font-size: 14px; color: #c4c7c5; }
+  .speed-value { color: #e3e3e3; font-weight: 500; }
+  input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #3c4043; border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: #a8c7fa; margin-top: -7px; cursor: pointer; }
+  select { width: 100%; background-color: #28292a; color: #e3e3e3; border: 1px solid #3c4043; padding: 12px 14px; border-radius: 12px; font-size: 14px; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa0a6' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
+    background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #a8c7fa; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="top-bar">
+    <div class="menu-icon"><span></span><span></span><span></span></div>
+    <div class="google-logo"><span class="g-blue">B</span><span class="g-red">M</span><span class="g-yellow">W</span> <span class="g-blue">M</span><span class="g-green">5</span></div>
+    <div class="avatar">M5</div>
+  </div>
+
+  <div class="status-row">
+    <div class="badges">
+      <div id="engineBadge" class="badge badge-engine">ДВИГАТЕЛЬ ВКЛ</div>
+      <div id="suspBadge" class="badge badge-susp">Пневма: Ниже</div>
+    </div>
+    <button id="pauseBtn" class="pause-btn" aria-label="Пауза">❚❚</button>
+  </div>
+
+  <div id="sceneWrapper" class="scene-wrapper"><canvas id="gameCanvas"></canvas></div>
+
+  <div class="controls-card">
+    <div class="action-buttons-top">
+      <button id="engineBtn" class="btn-engine"><span>⏻</span> <span id="engineBtnText">Заглушить</span></button>
+    </div>
+    <div class="pedals-row">
+      <button id="brakeBtn" class="btn-pedal btn-brake"><span>⊖</span> Тормоз</button>
+      <button id="gasBtn" class="btn-pedal btn-gas"><span>⏱</span> Газ</button>
+    </div>
+    <div class="control-group">
+      <div class="label-row"><span>Скорость автомобиля</span><span id="speedText" class="speed-value">0 км/ч</span></div>
+      <input type="range" id="speedSlider" min="0" max="305" value="0" aria-label="Скорость">
+    </div>
+    <div class="control-group">
+      <div class="label-row"><span>Пневмоподвеска</span></div>
+      <select id="suspSelect">
+        <option value="low" selected>Ниже (Спорт+)</option>
+        <option value="normal">Средний (Комфорт)</option>
+        <option value="high">Выше (Джип)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <div class="label-row"><span>Фары (Angel Eyes)</span></div>
+      <select id="lightsSelect">
+        <option value="high" selected>Дальний</option>
+        <option value="low">Ближний</option>
+        <option value="drl">ДХО (Ангельские глазки)</option>
+        <option value="off">Выкл</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <div class="label-row"><span>Время суток</span></div>
+      <select id="timeSelect">
+        <option value="night" selected>Ночь</option>
+        <option value="sunset">Закат</option>
+        <option value="day">День</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 400, H = 210;
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  const state = {
+    engineOn: true, paused: false, speed: 0, maxSpeed: 305,
+    gasPressed: false, brakePressed: false,
+    currentBodyOffset: 6, targetBodyOffset: 6,
+    lights: 'high', timeOfDay: 'night',
+    wheelAngle: 0, roadOffset: 0, cityOffset: 0, time: 0
+  };
+  const smoke = [];
+
+  function rect(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+  function circle(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function poly(points, color) {
+    ctx.fillStyle = color; ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawBackground() {
+    const t = state.timeOfDay;
+    if (t === 'night') {
+      for (let i = 0; i < 35; i++) rect((i * 97) % W, (i * 37) % 80, 1.2, 1.2, 'rgba(255,255,255,.7)');
+      circle(340, 32, 13, '#e8eaf6'); circle(346, 28, 12, '#101a35');
+    } else if (t === 'sunset') circle(310, 118, 24, '#ffd166');
+    else circle(340, 34, 17, '#ffe66d');
+
+    const wall = t === 'day' ? 'rgba(52,90,120,.45)' : 'rgba(8,10,25,.7)';
+    for (let i = 0; i < 12; i++) {
+      const x = ((i * 45 - state.cityOffset) % 540 + 540) % 540 - 60;
+      const h = 25 + (i * 29) % 45;
+      rect(x, 136 - h, 34, h, wall);
+      if (t !== 'day') for (let y = 142 - h; y < 128; y += 11) rect(x + 7 + (i % 3) * 7, y, 4, 4, '#ffd97d');
+    }
+    for (let i = -1; i < 7; i++) rect(i * 80 - state.roadOffset, 194, 40, 3, 'rgba(255,255,255,.55)');
+  }
+
+  function drawWheel(x) {
+    circle(x, 156, 24, '#0c0c0e');
+    circle(x, 156, 17, '#b9bec6');
+    circle(x, 156, 15, '#25272c');
+    rect(x + 5, 143, 7, 9, '#1565c0');
+    ctx.save(); ctx.translate(x, 156); ctx.rotate(state.wheelAngle);
+    ctx.strokeStyle = '#d5d9e0'; ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      ctx.rotate(Math.PI * 2 / 5);
+      ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(-4, -15); ctx.moveTo(1, 0); ctx.lineTo(4, -15); ctx.stroke();
+    }
+    ctx.restore();
+    circle(x, 156, 4, '#e3e3e3');
+  }
+
+  function drawBeams(off) {
+    if (state.lights !== 'high' && state.lights !== 'low') return;
+    const high = state.lights === 'high';
+    const g = ctx.createLinearGradient(338, 0, W, 0);
+    g.addColorStop(0, 'rgba(220,235,255,.65)'); g.addColorStop(1, 'rgba(220,235,255,0)');
+    poly([[337, 137 + off], [W, high ? 100 : 160], [W, high ? 178 : 195], [337, 143 + off]], g);
+  }
+
+  function drawCar() {
+    const off = state.currentBodyOffset;
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(200, 181, 150, 6, 0, 0, Math.PI * 2); ctx.fill();
+    drawBeams(off);
+    circle(118, 156, 28, '#08080a'); circle(286, 156, 28, '#08080a');
+    drawWheel(118); drawWheel(286);
+
+    ctx.save(); ctx.translate(0, off);
+    const paint = ctx.createLinearGradient(0, 95, 0, 165);
+    paint.addColorStop(0, '#3f7fd0'); paint.addColorStop(0.5, '#1c4f96'); paint.addColorStop(1, '#0d2a55');
+    ctx.fillStyle = paint; ctx.beginPath();
+    ctx.moveTo(62, 162); ctx.lineTo(56, 142); ctx.quadraticCurveTo(57, 125, 70, 123);
+    ctx.lineTo(112, 119); ctx.quadraticCurveTo(145, 94, 175, 93);
+    ctx.quadraticCurveTo(225, 89, 266, 121);
+    ctx.quadraticCurveTo(315, 124, 338, 134); ctx.quadraticCurveTo(346, 145, 343, 162);
+    ctx.lineTo(315, 162); ctx.arc(286, 156, 29, 0.2, Math.PI - 0.2, true);
+    ctx.lineTo(147, 162); ctx.arc(118, 156, 29, 0.2, Math.PI - 0.2, true);
+    ctx.closePath(); ctx.fill();
+
+    poly([[126, 119], [153, 101], [176, 98], [180, 119]], '#111a2b');
+    poly([[186, 98], [220, 99], [253, 120], [186, 119]], '#111a2b');
+    rect(110, 122, 215, 1.5, 'rgba(255,255,255,.35)');
+    rect(183, 121, 1, 37, '#0a1f40'); rect(247, 123, 1, 35, '#0a1f40');
+    rect(160, 129, 13, 3, '#c9ced6'); rect(222, 129, 13, 3, '#c9ced6');
+    rect(150, 156, 104, 5, '#0a1428');
+    poly([[256, 121], [267, 114], [272, 122]], '#0d2a55');
+    rect(254, 136, 14, 3, '#0a1428');
+
+    const braking = state.brakePressed;
+    ctx.shadowColor = '#ff1744'; ctx.shadowBlur = braking ? 18 : 0;
+    rect(57, 129, 15, 6, braking ? '#ff1744' : '#9b1c2c');
+
+    const lit = state.lights !== 'off';
+    poly([[319, 132], [338, 136], [341, 144], [321, 141]], '#0a0f1a');
+    ctx.shadowColor = '#dff0ff'; ctx.shadowBlur = lit ? 12 : 0;
+    ctx.strokeStyle = lit ? '#f2f9ff' : '#667085'; ctx.lineWidth = 1.5;
+    [326, 335].forEach((x, i) => { ctx.beginPath(); ctx.arc(x, 137.5 + i * 1.5, 2.8, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.restore();
+  }
+
+  function update(dt) {
+    state.time += dt;
+    if (state.brakePressed) state.speed -= 90 * dt;
+    else if (state.gasPressed && state.engineOn) state.speed += 55 * dt;
+    else if (!state.engineOn) state.speed -= 25 * dt;
+    state.speed = Math.max(0, Math.min(state.maxSpeed, state.speed));
+
+    state.wheelAngle += state.speed * dt * 0.18;
+    state.roadOffset = (state.roadOffset + state.speed * dt * 3) % 80;
+    state.cityOffset = (state.cityOffset + state.speed * dt * 0.5) % 540;
+    state.currentBodyOffset += (state.targetBodyOffset - state.currentBodyOffset) * Math.min(1, dt * 5);
+
+    if (state.engineOn && Math.random() < dt * (state.gasPressed ? 30 : 8))
+      smoke.push({ x: 64, y: 160 + state.currentBodyOffset, life: 1 });
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const p = smoke[i];
+      p.x -= (25 + state.speed) * dt; p.y -= 8 * dt; p.life -= dt;
+      if (p.life <= 0) smoke.splice(i, 1);
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    drawBackground();
+    smoke.forEach(p => circle(p.x, p.y, 2 + (1 - p.life) * 7, `rgba(200,200,210,${p.life * 0.35})`));
+    const shake = state.engineOn && !state.paused ? Math.sin(state.time * 40) * 0.25 : 0;
+    ctx.save(); ctx.translate(0, shake); drawCar(); ctx.restore();
+
+    const v = Math.round(state.speed);
+    $('speedText').textContent = v + ' км/ч';
+    $('speedSlider').value = v;
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (!state.paused) update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  $('engineBtn').onclick = () => {
+    state.engineOn = !state.engineOn;
+    $('engineBtnText').textContent = state.engineOn ? 'Заглушить' : 'Завести';
+    $('engineBadge').textContent = state.engineOn ? 'ДВИГАТЕЛЬ ВКЛ' : 'ДВИГАТЕЛЬ ВЫКЛ';
+    $('engineBtn').classList.toggle('off', !state.engineOn);
+    $('engineBadge').classList.toggle('off', !state.engineOn);
+  };
+  $('pauseBtn').onclick = () => {
+    state.paused = !state.paused;
+    $('pauseBtn').textContent = state.paused ? '▶' : '❚❚';
+  };
+
+  function press(button, key, on) {
+    state[key] = on;
+    button.classList.toggle('pressed', on);
+  }
+  [['gasBtn', 'gasPressed', 'ArrowUp'], ['brakeBtn', 'brakePressed', 'ArrowDown']].forEach(([id, key, code]) => {
+    const b = $(id);
+    b.addEventListener('pointerdown', () => press(b, key, true));
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(e => b.addEventListener(e, () => press(b, key, false)));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    window.addEventListener('keydown', e => { if (e.code === code) { e.preventDefault(); press(b, key, true); } });
+    window.addEventListener('keyup', e => { if (e.code === code) press(b, key, false); });
+  });
+
+  $('speedSlider').oninput = e => { if (state.engineOn && !state.paused) state.speed = Number(e.target.value); };
+  $('suspSelect').onchange = e => {
+    const modes = { low: [6, 'Ниже'], normal: [0, 'Средний'], high: [-9, 'Выше'] };
+    const [offset, name] = modes[e.target.value];
+    state.targetBodyOffset = offset;
+    if (state.paused) state.currentBodyOffset = offset;
+    $('suspBadge').textContent = 'Пневма: ' + name;
+  };
+  $('lightsSelect').onchange = e => { state.lights = e.target.value; };
+  $('timeSelect').onchange = e => {
+    state.timeOfDay = e.target.value;
+    $('sceneWrapper').className = 'scene-wrapper ' + e.target.value;
+  };
+
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
